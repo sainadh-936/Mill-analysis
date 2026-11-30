@@ -31,26 +31,28 @@ Data rules:
 
 ## Production Journey (first page)
 
-Follows one batch through the processing stages, in order:
+Shows the latest batches through the processing stages, in order:
 
 **Before Cooking → After Cooking → 3rd Whitner → 2nd Silky → Final**
 
+- Choose **Last 5**, **Last 10** (default) or **Last 20** batches. "Last" means
+  the highest batch numbers found in any stage.
+- **Stage summary** (top): one card per stage for the selected batches —
+  per-dryer averages for Before/After Cooking, per-paddy averages for the other
+  stages, each with a TOTAL row. Desktop shows the cards left to right (→);
+  phones stack them (↓).
+- **Batch journeys** (below): one row per batch, newest first, with a cell per
+  stage showing dryer · paddy, the values, and the change (▲/▼) from the
+  previous stage that has the same measurement. On phones each row swipes
+  sideways.
 - Dry Paddy is not part of the journey (its batch numbers are separate).
-- A batch is matched across stages by its batch number.
-- Choose **Last 10** or **Last 20** batches, then tap a batch. A marker
-  travels stage by stage, and each card lights up with that batch's values and
-  the change (▲/▼) from the previous stage that has the same measurement.
-  **Replay** runs it again.
+  Batches are matched across stages by batch number.
 - Dryer numbers are shown for Before and After Cooking only.
-- Only measurements that have values are shown. A stage with no data, or no
-  row for the chosen batch, shows **"Data not available"**; it fills in
-  automatically once data is entered in the sheet.
+- Only measurements that have values are shown. A stage with no data for a
+  batch shows **"Not available"** (or **"Data not available"** in the summary);
+  it fills in automatically once data is entered in the sheet.
 - If a batch has several rows in one stage (e.g. split across dryers), its
   values are averaged and all its dryers are listed.
-- Below the animation, one summary card per stage covers the selected batches:
-  per-dryer averages for Before/After Cooking, per-paddy averages for the other
-  stages, each with a TOTAL row.
-- Desktop shows stages left to right (→); phones stack them (↓).
 
 To add, remove or reorder a stage, edit `STAGES` in `mill/journey.py`.
 
@@ -59,7 +61,7 @@ To add, remove or reorder a stage, edit `STAGES` in `mill/journey.py`.
 ```
 app.py              entry point: page config + navigation
 mill/journey.py     journey stages, batch matching and stage summaries
-mill/journey_view.py animated flow and stage summary cards
+mill/journey_view.py stage summary cards and batch journey rows
 mill/config.py      spreadsheet id, tab names, column layouts, dish rule
 mill/sources.py     Google Sheets auth and loading (cached 5 minutes)
 mill/cleaning.py    renaming, validation and type conversion (pure pandas)
