@@ -34,4 +34,4 @@ pages = [
     st.Page("sheet_pages/final.py", title=FINAL, url_path="final"),
 ]
 
-st.navigation(pages).run()
+st.navigation(pages, position="top").run()
