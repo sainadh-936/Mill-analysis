@@ -34,4 +34,20 @@ pages = [
     st.Page("sheet_pages/final.py", title=FINAL, url_path="final"),
 ]
 
-st.navigation(pages, position="top").run()
+# Streamlit's own menu moves into the sidebar on phones, so it is hidden and
+# replaced by pill buttons that stay at the top of the page on every screen.
+pg = st.navigation(pages, position="hidden")
+
+titles = [page.title for page in pages]
+choice = st.pills(
+    "Sheet",
+    titles,
+    selection_mode="single",
+    default=pg.title,
+    label_visibility="collapsed",
+)
+# Tapping the current pill de-selects it (None); ignore that and stay put.
+if choice and choice != pg.title:
+    st.switch_page(pages[titles.index(choice)])
+
+pg.run()
