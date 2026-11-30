@@ -61,6 +61,77 @@ def summary_with_total(df, group_column, metrics, group_order, label):
 
 
 # --------------------------------------------------
+# TREND CHART HELPERS
+# --------------------------------------------------
+
+SMOOTHING_OPTIONS = list(range(10, 101, 10))
+TREND_COLORS = ["#636EFA", "#EF553B", "#00CC96", "#AB63FA", "#FFA15A", "#19D3F3", "#FF6692", "#B6E880"]
+AVERAGE_LINE_COLOR = "rgba(160, 160, 160, 0.9)"
+
+
+def smoothing_control(ctx):
+    """Slider for how many batches the trend line averages over."""
+    return st.select_slider(
+        "Smooth over last N batches",
+        options=SMOOTHING_OPTIONS,
+        value=SMOOTHING_OPTIONS[0],
+        key=f"{ctx.key_prefix}_smooth",
+        help="The bold line shows the average of the last N batches, "
+        "so short-term ups and downs are evened out.",
+    )
+
+
+def chart_legend_caption(window):
+    st.caption(
+        f"● Dots = each batch  ·  **Bold line** = average of the last {window} batches"
+        "  ·  ┄ Dashed line = overall average"
+    )
+
+
+def trend(values, window):
+    """Trailing moving average; uses fewer batches until `window` are available."""
+    return pd.Series(values).rolling(window, min_periods=1).mean()
+
+
+def add_trend_traces(fig, x, y, color, name, window, avg, avg_label,
+                     paddy=None, row=None, col=None):
+    """Faint batch dots + bold smoothed trend + dashed average line."""
+    position = {"row": row, "col": col} if row else {}
+    x = pd.Series(x).reset_index(drop=True)
+    y = pd.Series(y).reset_index(drop=True)
+
+    hover = "Batch %{x}<br>" + f"{name}: " + "%{y}"
+    if paddy is not None:
+        hover += "<br>Paddy: %{customdata[0]}"
+    fig.add_trace(
+        go.Scatter(
+            x=x, y=y, mode="markers", name=f"{name} (each batch)",
+            marker=dict(size=5, color=color, opacity=0.35),
+            customdata=None if paddy is None else pd.DataFrame({"p": list(paddy)}).values,
+            hovertemplate=hover + "<extra></extra>",
+            showlegend=False,
+        ),
+        **position,
+    )
+    fig.add_trace(
+        go.Scatter(
+            x=x, y=trend(y, window), mode="lines", name=name,
+            line=dict(width=3, color=color, shape="spline", smoothing=0.6),
+            hovertemplate=f"Batch %{{x}}<br>Average of last {window} batches: " + "%{y:.2f}<extra></extra>",
+            showlegend=False,
+        ),
+        **position,
+    )
+    if pd.notna(avg):
+        fig.add_hline(
+            y=avg, line_dash="dash", line_width=1.5, line_color=AVERAGE_LINE_COLOR,
+            annotation_text=f"{avg_label} {avg:.1f}", annotation_position="top left",
+            annotation_font_size=11, annotation_font_color=AVERAGE_LINE_COLOR,
+            **position,
+        )
+
+
+# --------------------------------------------------
 # SECTIONS FOR DRYER TABS (layouts A and B)
 # --------------------------------------------------
 
@@ -73,6 +144,16 @@ def kpi_cards(df, ctx):
     col5.metric("Average Total", _mean_text(df["Total"]))
 
 
+def _shared_range(values, pad_ratio=0.08):
+    """Common y-axis range so every chart uses the same scale."""
+    values = pd.Series(values).dropna()
+    if values.empty:
+        return None
+    low, high = float(values.min()), float(values.max())
+    pad = (high - low) * pad_ratio or 1.0
+    return [low - pad, high + pad]
+
+
 def broken_by_dryer_chart(df, ctx):
     st.subheader("Broken vs Batch Number — Dryer-wise")
 
@@ -80,61 +161,51 @@ def broken_by_dryer_chart(df, ctx):
         st.info("No dryer data to chart.")
         return
 
-    num_cols = 2
-    num_rows = (len(ctx.dryers) + num_cols - 1) // num_cols
+    window = smoothing_control(ctx)
+    chart_legend_caption(window)
 
-    fig = make_subplots(
-        rows=num_rows,
-        cols=num_cols,
-        subplot_titles=[f"Dryer {dryer}" for dryer in ctx.dryers],
-        vertical_spacing=0.09,
-        horizontal_spacing=0.10,
-    )
+    mill_average = df["Broken"].mean()
+    # Same scale on every dryer, so a higher line really means more broken.
+    y_range = _shared_range(df["Broken"])
 
+    # One chart per dryer in two columns; Streamlit stacks them on phones.
+    columns = st.columns(2)
     for index, dryer in enumerate(ctx.dryers):
-        row = (index // num_cols) + 1
-        col = (index % num_cols) + 1
-
         dryer_df = (
             df[df["Dryer No"] == dryer]
             .dropna(subset=["Batch No", "Broken"])
             .sort_values("Batch No")
         )
 
-        fig.add_trace(
-            go.Scatter(
-                x=dryer_df["Batch No"],
-                y=dryer_df["Broken"],
-                mode="lines+markers",
-                name=f"Dryer {dryer}",
-                marker=dict(size=6),
-                line=dict(width=2),
-                customdata=dryer_df[["Paddy Type"]].values,
-                hovertemplate=(
-                    "Batch: %{x}<br>"
-                    "Broken: %{y}<br>"
-                    "Paddy: %{customdata[0]}"
-                    "<extra></extra>"
-                ),
-            ),
-            row=row,
-            col=col,
+        fig = go.Figure()
+        add_trend_traces(
+            fig,
+            dryer_df["Batch No"],
+            dryer_df["Broken"],
+            color=TREND_COLORS[index % len(TREND_COLORS)],
+            name="Broken",
+            window=window,
+            avg=mill_average,
+            avg_label="Mill avg",
+            paddy=dryer_df["Paddy Type"],
         )
-        fig.update_xaxes(title_text="Batch No", row=row, col=col)
-        fig.update_yaxes(title_text="Broken", row=row, col=col)
+        fig.update_layout(
+            title=dict(text=f"Dryer {dryer}", x=0.5, xanchor="center"),
+            height=340,
+            showlegend=False,
+            template="plotly_dark",
+            margin=dict(t=50, b=40, l=50, r=20),
+            xaxis_title="Batch No",
+            yaxis_title="Broken",
+            yaxis_range=y_range,
+        )
 
-    fig.update_layout(
-        height=max(400, num_rows * 350),
-        showlegend=False,
-        template="plotly_dark",
-        margin=dict(t=70, b=40, l=50, r=30),
-    )
-
-    st.plotly_chart(
-        fig,
-        width="stretch",
-        key=f"{ctx.key_prefix}_broken_chart",
-    )
+        with columns[index % 2]:
+            st.plotly_chart(
+                fig,
+                width="stretch",
+                key=f"{ctx.key_prefix}_broken_chart_{dryer}",
+            )
 
 
 def dryer_summary_table(df, ctx):
@@ -220,39 +291,47 @@ def metric_kpis(metrics):
 
 
 def batch_trend_chart(metrics):
-    """One line chart with a line per metric against Batch No."""
+    """One chart with a smoothed trend (plus batch dots and average) per metric."""
 
     def section(df, ctx):
         st.subheader(f"{' & '.join(metrics)} vs Batch Number")
 
+        window = smoothing_control(ctx)
+        chart_legend_caption(window)
+
         chart_df = df.sort_values("Batch No")
-        fig = go.Figure()
+        # One panel per metric, each with its own scale, sharing the batch axis.
+        fig = make_subplots(
+            rows=len(metrics),
+            cols=1,
+            shared_xaxes=True,
+            vertical_spacing=0.08,
+            subplot_titles=list(metrics),
+        )
 
-        for metric in metrics:
+        for index, metric in enumerate(metrics):
             metric_df = chart_df.dropna(subset=["Batch No", metric])
-            fig.add_trace(
-                go.Scatter(
-                    x=metric_df["Batch No"],
-                    y=metric_df[metric],
-                    mode="lines+markers",
-                    name=metric,
-                    marker=dict(size=6),
-                    line=dict(width=2),
-                    customdata=metric_df[["Paddy Type"]].values,
-                    hovertemplate=(
-                        "Batch: %{x}<br>"
-                        f"{metric}: %{{y}}<br>"
-                        "Paddy: %{customdata[0]}"
-                        "<extra></extra>"
-                    ),
-                )
+            add_trend_traces(
+                fig,
+                metric_df["Batch No"],
+                metric_df[metric],
+                color=TREND_COLORS[index % len(TREND_COLORS)],
+                name=metric,
+                window=window,
+                avg=metric_df[metric].mean(),
+                avg_label=f"{metric} avg",
+                paddy=metric_df["Paddy Type"],
+                row=index + 1,
+                col=1,
             )
+            fig.update_yaxes(title_text=metric, row=index + 1, col=1)
 
+        fig.update_xaxes(title_text="Batch No", row=len(metrics), col=1)
         fig.update_layout(
-            height=420,
+            height=280 * len(metrics) + 60,
+            showlegend=False,
             template="plotly_dark",
-            xaxis_title="Batch No",
-            margin=dict(t=40, b=40, l=50, r=30),
+            margin=dict(t=40, b=40, l=50, r=20),
         )
 
         st.plotly_chart(

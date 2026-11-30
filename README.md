@@ -18,6 +18,19 @@ records (with CSV download) and paddy-wise dryer performance. FINAL has no
 dryer, so it shows KPI cards (including Dish and Outurn), a Broken & Outurn
 trend chart, a paddy-wise summary and the batch records.
 
+Trend charts are built to be read at a glance:
+
+- Faint **dots** are individual batches (hover or tap for details).
+- The bold **line** is the average of the last N batches, so short-term ups
+  and downs are evened out. Choose N (10–100) with the "Smooth over last N
+  batches" slider above the charts.
+- The **dashed line** is the overall average: the mill average on the dryer
+  charts (same on every dryer), and each measurement's own average on FINAL.
+- All dryer charts use the same scale, so a higher line really means more
+  broken. FINAL shows Broken and Outurn in separate panels, each with its own
+  scale.
+- Dryer charts are two per row on a laptop and one per row on a phone.
+
 Data rules:
 
 - Header matching ignores case and extra spaces.
