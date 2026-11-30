@@ -11,6 +11,7 @@ sidebar shows a single set of widgets.
 
 import streamlit as st
 
+from mill.cleaning import valid_analysis_rows
 from mill.config import EXPECTED_DRYERS
 
 
@@ -26,20 +27,15 @@ def _paddy_multiselect(df, ctx):
 
 def sidebar_filters(df, ctx):
     """Dryer + paddy filters for tabs that have a dryer column."""
-    invalid_dryer_rows = df[~df["Dryer No"].isin(EXPECTED_DRYERS)]
+    # Keep only recognized dryers and rows with a paddy type.
+    valid_df, invalid_dryer_count = valid_analysis_rows(df, has_dryer=True)
 
-    if not invalid_dryer_rows.empty:
+    if invalid_dryer_count:
         st.warning(
-            f"{len(invalid_dryer_rows)} records have missing or "
+            f"{invalid_dryer_count} records have missing or "
             "unrecognized dryer IDs. They are excluded from "
             "the analysis."
         )
-
-    # Keep only recognized dryers and rows with a paddy type.
-    valid_df = df[
-        df["Dryer No"].isin(EXPECTED_DRYERS)
-        & df["Paddy Type"].ne("")
-    ]
 
     if valid_df.empty:
         st.warning("No valid dryer records found in this worksheet.")

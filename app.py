@@ -24,9 +24,10 @@ st.set_page_config(
 st.title("Rice Mill Production Dashboard")
 st.caption("Batch-level production and dryer performance")
 
-# Pages are listed in the same order as the worksheet tabs.
+# The journey overview comes first; worksheet pages follow in sheet order.
 pages = [
-    st.Page("sheet_pages/dry_paddy.py", title=DRY_PADDY, url_path="dry-paddy", default=True),
+    st.Page("sheet_pages/journey.py", title="Production Journey", url_path="journey", default=True),
+    st.Page("sheet_pages/dry_paddy.py", title=DRY_PADDY, url_path="dry-paddy"),
     st.Page("sheet_pages/before_cooking.py", title=BEFORE_COOKING, url_path="before-cooking"),
     st.Page("sheet_pages/after_cooking.py", title=AFTER_COOKING, url_path="after-cooking"),
     st.Page("sheet_pages/third_whitener.py", title=THIRD_WHITENER, url_path="3rd-whitner"),
