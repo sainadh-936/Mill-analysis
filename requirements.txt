@@ -1,4 +1,4 @@
-streamlit>=1.50  # position="top" in st.navigation needs >=1.46
+streamlit>=1.50  # st.pills needs >=1.40, st.navigation(position="hidden") >=1.46
 pandas
 plotly
 requests
