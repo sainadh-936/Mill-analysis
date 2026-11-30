@@ -1,7 +1,8 @@
 # Rice Mill Production Dashboard
 
 A Streamlit dashboard for batch-level rice mill production. It reads a Google
-Spreadsheet and shows one page per worksheet tab.
+Spreadsheet and shows one page per worksheet tab. Pages are switched with the
+buttons at the top of the page (on laptops and phones).
 
 ## Pages and column layouts
 
