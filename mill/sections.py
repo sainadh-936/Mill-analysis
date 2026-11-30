@@ -30,7 +30,7 @@ def _mean_text(series):
     return f"{series.mean():.2f}" if series.notna().any() else "N/A"
 
 
-def _summary_with_total(df, group_column, metrics, group_order, label):
+def summary_with_total(df, group_column, metrics, group_order, label):
     """Average of each metric per group, plus a TOTAL row.
 
     The TOTAL row is calculated from all batches, not from the average of
@@ -173,7 +173,7 @@ def paddy_wise_performance(df, ctx):
         ]
 
         st.dataframe(
-            _summary_with_total(
+            summary_with_total(
                 paddy_df, "Dryer No", AVERAGE_COLUMNS, paddy_dryers, "Dryer"
             ),
             width="stretch",
@@ -271,7 +271,7 @@ def paddy_summary(metrics):
         st.subheader("Paddy-wise Summary")
         paddies = sorted(df["Paddy Type"].dropna().unique())
         st.dataframe(
-            _summary_with_total(df, "Paddy Type", metrics, paddies, "Paddy Type"),
+            summary_with_total(df, "Paddy Type", metrics, paddies, "Paddy Type"),
             width="stretch",
             hide_index=True,
         )

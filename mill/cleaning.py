@@ -179,3 +179,35 @@ clean_final = partial(
     has_dryer=False,
     dish_column="Dish",
 )
+
+
+def clean_layout_b_no_dryer(source_df):
+    """Layout B for stages that do not use dryers (3RD WHITNER, 2ND SILKY).
+
+    The sheet's DRY NO column is dropped and not required.
+    """
+    df = source_df.loc[
+        :, [_header_key(column) != "DRY NO" for column in source_df.columns]
+    ]
+    return clean_data(
+        df,
+        column_map={k: v for k, v in LAYOUT_B_COLUMNS.items() if k != "DRY NO"},
+        required=[c for c in REQUIRED_COLUMNS if c != "Dryer No"],
+        has_dryer=False,
+    )
+
+
+def valid_analysis_rows(df, has_dryer):
+    """Rows usable for analysis, and how many were dropped for a bad dryer.
+
+    Rows with a blank paddy type are always dropped (silently). When the
+    stage has dryers, rows with a blank or unrecognised dryer are dropped
+    and counted.
+    """
+    keep = df["Paddy Type"].ne("")
+    invalid_dryer_count = 0
+    if has_dryer:
+        dryer_ok = df["Dryer No"].isin(EXPECTED_DRYERS)
+        invalid_dryer_count = int((~dryer_ok).sum())
+        keep &= dryer_ok
+    return df[keep], invalid_dryer_count
