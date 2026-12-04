@@ -115,6 +115,18 @@ Run:
 streamlit run app.py
 ```
 
+## Deploying (Streamlit Community Cloud)
+
+After merging a change into `main`, **reboot the app**: Manage app → ⋮ →
+Reboot app.
+
+Streamlit Cloud pulls the new files but keeps the same Python process, and
+modules already imported (for example `mill/cleaning.py`) stay in memory as
+the old version. A newly added page or module that imports a new function from
+them then fails with an `ImportError`, even though the code in `main` is
+correct. A reboot starts a fresh process that loads every module from the new
+code. The same applies locally: restart `streamlit run` after pulling.
+
 ## Changing things
 
 **Rename a tab:** change its constant in `mill/config.py`.
